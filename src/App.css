@@ -1,0 +1,50 @@
+.app {
+  padding: 20px;
+  font-family: sans-serif;
+}
+
+.website-form {
+  margin-bottom: 30px;
+}
+
+.website-input {
+  margin-right: 10px;
+  padding: 8px;
+}
+
+.add-button {
+  padding: 8px 16px;
+}
+
+.logs-section {
+  margin-top: 30px;
+}
+
+.refresh-button {
+  margin-left: 10px;
+  padding: 4px 10px;
+}
+
+.logs-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.logs-table th,
+.logs-table td {
+  padding: 8px;
+  border: 1px solid;
+}
+
+.status-up,
+.status-down {
+  font-weight: bold;
+}
+
+.status-up {
+  color: green;
+}
+
+.status-down {
+  color: red;
+}
