@@ -1,134 +1,112 @@
 import { useState, useEffect } from "react";
+import { LineChart, Line, XAxis, YAxis, Tooltip } from "recharts";
 import "./App.css";
 
 function App() {
-
-  // 1. State variables to hold input fields and database lists
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
   const [websites, setWebsites] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [selectedSite, setSelectedSite] = useState(null);
 
-  // 2. Function to fetch websites and logs from your Express backend
-  async function loadData() {
-    // Get websites
-    const websitesResponse = await fetch("http://localhost:5000/websites");
-    const websitesData = await websitesResponse.json();
-    setWebsites(websitesData);
-
-    // Get logs
-    const logsResponse = await fetch("http://localhost:5000/logs");
-    const logsData = await logsResponse.json();
-    setLogs(logsData);
-  }
-
-  // 3. Load the data automatically when the page first opens
+  // Load websites and logs once when the page opens
   useEffect(function () {
-    loadData();
+    fetch("http://localhost:5000/websites")
+      .then((res) => res.json())
+      .then((data) => setWebsites(data));
+
+    fetch("http://localhost:5000/logs")
+      .then((res) => res.json())
+      .then((data) => setLogs(data));
   }, []);
 
-  // 4. Function to send a new website to your Express backend
-  async function handleAddWebsite(event) {
-    event.preventDefault(); // Stops the browser from reloading the page
+  async function handleAdd(event) {
+    event.preventDefault();
+    const formValues = Object.fromEntries(new FormData(event.target));
 
-    const newWebsite = {
-      name: name,
-      url: url
-    };
-
-    await fetch("http://localhost:5000/add-website", {
+    const response = await fetch("http://localhost:5000/add-website", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(newWebsite)
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formValues)
     });
 
-    // Clear the input boxes and reload the lists
-    setName("");
-    setUrl("");
-    loadData();
+    const data = await response.json();
+    setWebsites([...websites, data.website]);
+    event.target.reset();
   }
 
+  async function handleDelete(id) {
+    await fetch("http://localhost:5000/websites/" + id, {
+      method: "DELETE"
+    });
+
+    setWebsites(websites.filter(function (site) {
+      return site._id !== id;
+    }));
+  }
+
+  // 1. If a website was clicked, show its chart
+  if (selectedSite) {
+    const chartData = logs
+      .filter((log) => log.website_url === selectedSite.url)
+      .reverse()
+      .map((log) => ({
+        time: new Date(log.timestamp).toLocaleTimeString(),
+        latency: parseFloat(log.latency)
+      }));
+
+    return (
+      <div className="container">
+        <button className="back-btn" onClick={() => setSelectedSite(null)}>Back</button>
+        <h1>{selectedSite.name}</h1>
+        <p>{selectedSite.url}</p>
+
+        <LineChart width={550} height={250} data={chartData}>
+          <XAxis dataKey="time" />
+          <YAxis />
+          <Tooltip />
+          <Line dataKey="latency" stroke="#2563eb" />
+        </LineChart>
+      </div>
+    );
+  }
+
+  // 2. Otherwise, show your normal form and list
   return (
-    <div className="app">
-      <h1>Simple Uptime Monitor</h1>
+    <div className="container">
+      <h1>Uptime Monitor</h1>
 
-      {/* FORM TO ADD A WEBSITE */}
-      <form onSubmit={handleAddWebsite} className="website-form">
-        <input
-          type="text"
-          placeholder="Website Name (e.g. Google)"
-          value={name}
-          onChange={function (event) {
-            setName(event.target.value);
-          }}
-          required
-          className="website-input"
-        />
-
-        <input
-          type="url"
-          placeholder="https://google.com"
-          value={url}
-          onChange={function (event) {
-            setUrl(event.target.value);
-          }}
-          required
-          className="website-input"
-        />
-
-        <button type="submit" className="add-button">
-          Add Website
-        </button>
+      <form className="add-form" onSubmit={handleAdd}>
+        <input type="text" name="name" placeholder="Website Name" required />
+        <input type="url" name="url" placeholder="https://google.com" required />
+        <button type="submit">Add</button>
       </form>
 
-      {/* LIST OF MONITORED WEBSITES */}
-      <h2>Monitored Websites ({websites.length})</h2>
-      <ul>
-        {websites.map(function (site) {
-          return (
-            <li key={site._id}>
-              <strong>{site.name}</strong> - {site.url}
-            </li>
-          );
-        })}
-      </ul>
+      <h2>Monitored Websites</h2>
 
-      {/* TABLE OF RECENT LOGS */}
-      <div className="logs-section">
-        <h2>
-          Recent Ping Logs{" "}
-          <button onClick={loadData} className="refresh-button">
-            Refresh
-          </button>
-        </h2>
+      {websites.length === 0 ? (
+        <p className="empty">No websites added yet.</p>
+      ) : (
+        <ul className="website-list">
+          {websites.map(function (site) {
+            return (
+              <li key={site._id} className="website-item">
+                <div onClick={() => setSelectedSite(site)}>
+                  <strong>{site.name}</strong>
+                  <p>{site.url}</p>
+                </div>
 
-        <table className="logs-table">
-          <thead>
-            <tr>
-              <th>Website URL</th>
-              <th>Status</th>
-              <th>Latency</th>
-              <th>Checked At</th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.map(function (log) {
-              return (
-                <tr key={log._id}>
-                  <td>{log.website_url}</td>
-                  <td className={log.status === "UP" ? "status-up" : "status-down"}>
-                    {log.status}
-                  </td>
-                  <td>{log.latency}</td>
-                  <td>{new Date(log.timestamp).toLocaleTimeString()}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                <button
+                  className="delete-btn"
+                  onClick={function () {
+                    handleDelete(site._id);
+                  }}
+                >
+                  Delete
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
