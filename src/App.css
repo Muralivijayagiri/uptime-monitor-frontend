@@ -1,14 +1,19 @@
 .app {
+  max-width: 900px;
+  margin: 0 auto;
   padding: 20px;
   font-family: sans-serif;
 }
 
 .website-form {
+  display: flex;
+  gap: 10px;
   margin-bottom: 30px;
 }
 
 .website-input {
-  margin-right: 10px;
+  flex: 1;
+  min-width: 0;
   padding: 8px;
 }
 
@@ -16,29 +21,39 @@
   padding: 8px 16px;
 }
 
-.logs-section {
-  margin-top: 30px;
-}
-
-.refresh-button {
-  margin-left: 10px;
-  padding: 4px 10px;
-}
-
-.logs-table {
+.website-table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.logs-table th,
-.logs-table td {
-  padding: 8px;
-  border: 1px solid;
+.website-table th,
+.website-table td {
+  padding: 10px;
+  border: 1px solid #ccc;
+  text-align: left;
 }
 
-.status-up,
-.status-down {
-  font-weight: bold;
+.website-link,
+.back-link {
+  color: #1459a6;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.history-chart {
+  display: flex;
+  gap: 4px;
+  height: 70px;
+  padding: 8px;
+  border: 1px solid #ccc;
+}
+
+.history-bar {
+  flex: 1;
+  min-width: 6px;
 }
 
 .status-up {
@@ -47,4 +62,22 @@
 
 .status-down {
   color: red;
+}
+
+.history-bar.status-up {
+  background-color: green;
+}
+
+.history-bar.status-down {
+  background-color: red;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+}
+
+.chart-note {
+  color: #555;
+  font-size: 14px;
 }
