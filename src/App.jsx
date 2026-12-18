@@ -1,51 +1,71 @@
 import { useState, useEffect } from "react";
+import axios from "axios";
 import { LineChart, Line, XAxis, YAxis, Tooltip } from "recharts";
 import "./App.css";
 
 function App() {
+
   const [websites, setWebsites] = useState([]);
   const [logs, setLogs] = useState([]);
   const [selectedSite, setSelectedSite] = useState(null);
 
+
+
   // Load websites and logs once when the page opens
   useEffect(function () {
-    fetch("http://localhost:5000/websites")
-      .then((res) => res.json())
-      .then((data) => setWebsites(data));
 
-    fetch("http://localhost:5000/logs")
-      .then((res) => res.json())
-      .then((data) => setLogs(data));
+    async function fetchWebsites() {
+      const res = await fetch("http://localhost:5000/websites");
+      const data = await res.json();
+      setWebsites(data);
+    }
+
+    async function fetchLogs() {
+      const res = await fetch("http://localhost:5000/logs");
+      const data = await res.json();
+      setLogs(data);
+    }
+
+    fetchWebsites();
+    fetchLogs();
+
   }, []);
 
-  async function handleAdd(event) {
+
+
+
+  async function addWebsite(event) {
+
     event.preventDefault();
+
     const formValues = Object.fromEntries(new FormData(event.target));
 
-    const response = await fetch("http://localhost:5000/add-website", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formValues)
-    });
+    const response = await axios.post("http://localhost:5000/add-website", formValues);
 
-    const data = await response.json();
-    setWebsites([...websites, data.website]);
+    setWebsites([...websites, response.data.website]);
+
     event.target.reset();
+
   }
 
+
   async function handleDelete(id) {
-    await fetch("http://localhost:5000/websites/" + id, {
-      method: "DELETE"
-    });
+
+    await axios.delete("http://localhost:5000/websites/" + id);
 
     setWebsites(websites.filter(function (site) {
       return site._id !== id;
     }));
+  
   }
+
+
 
   // 1. If a website was clicked, show its chart
   if (selectedSite) {
+
     const chartData = logs
+
       .filter((log) => log.website_url === selectedSite.url)
       .reverse()
       .map((log) => ({
@@ -54,9 +74,13 @@ function App() {
       }));
 
     return (
+
       <div className="container">
+
         <button className="back-btn" onClick={() => setSelectedSite(null)}>Back</button>
+
         <h1>{selectedSite.name}</h1>
+
         <p>{selectedSite.url}</p>
 
         <LineChart width={550} height={250} data={chartData}>
@@ -65,16 +89,21 @@ function App() {
           <Tooltip />
           <Line dataKey="latency" stroke="#2563eb" />
         </LineChart>
+
       </div>
     );
   }
 
-  // 2. Otherwise, show your normal form and list
+
+
+  // 2. Display form and list of websites
   return (
+
     <div className="container">
+
       <h1>Uptime Monitor</h1>
 
-      <form className="add-form" onSubmit={handleAdd}>
+      <form className="add-form" onSubmit={addWebsite}>
         <input type="text" name="name" placeholder="Website Name" required />
         <input type="url" name="url" placeholder="https://google.com" required />
         <button type="submit">Add</button>
@@ -82,29 +111,30 @@ function App() {
 
       <h2>Monitored Websites</h2>
 
-      {websites.length === 0 ? (
-        <p className="empty">No websites added yet.</p>
-      ) : (
+      {websites.length === 0 ? (<p className="empty">No websites added yet.</p>) : (
+
         <ul className="website-list">
+
           {websites.map(function (site) {
+
             return (
-              <li key={site._id} className="website-item">
-                <div onClick={() => setSelectedSite(site)}>
+
+              <li className="website-item">
+
+                <div className="website-info" onClick={() => setSelectedSite(site)}>
                   <strong>{site.name}</strong>
                   <p>{site.url}</p>
                 </div>
 
-                <button
-                  className="delete-btn"
-                  onClick={function () {
-                    handleDelete(site._id);
-                  }}
-                >
+                <button className="delete-btn" onClick={function () { handleDelete(site._id); }}>
                   Delete
                 </button>
+
               </li>
+
             );
           })}
+
         </ul>
       )}
     </div>
